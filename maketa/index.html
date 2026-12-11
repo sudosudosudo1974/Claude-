@@ -1,0 +1,352 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Agios Markos plot model</title>
+<meta name="claude:search" content="An interactive 3D architectural model (maketa) of a sloping hillside building plot with olive trees, shown as stepped contour layers like a laser-cut model board. Switch between three building options — one large villa, two villas or three small villas with pools — and orbit, zoom or jump to aerial, low and plan views. A side panel compares floor areas against the plot's building allowance.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Commissioner:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday, for a family selling land and the buyers they show it to
+   IDEA an architect's presentation maketa: cork contour layers on a board, white villa blocks, blue pools
+   PICTURE the live 3D model, large, with the chosen option standing on the hillside
+   COLOUR Ionian blue band and accent, cork terrain, white houses, olive green
+   TYPE Commissioner 700 + Commissioner (made with Greek in mind)
+   LAYOUT laptop: model 2/3 left, options and figures right; phone: title, model, option buttons, figures */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0b1622);--ink:light-dark(#0d1b2a,#e9eef3);--mute:light-dark(#4a5a6b,#9fb0c1);--sea:light-dark(#0f5c99,#5aa9e6);--band:light-dark(#0f4c81,#0a2742);--line:light-dark(#d9e0e7,#22364b);--panel:light-dark(#f3f6f9,#102233);--sky:light-dark(#e9f1f8,#0e2133)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Commissioner,system-ui,sans-serif;overflow-x:clip}
+header{background:var(--band);color:#fff;padding:22px max(5vw,16px) 20px}
+h1{font-size:clamp(30px,4vw,44px);line-height:1.05;letter-spacing:-.02em;margin:0;font-weight:700;text-wrap:balance}
+header p{margin:6px 0 0;color:#d6e6f5;max-width:62ch}
+main{display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:0;max-width:1400px;margin:0 auto}
+.fig{position:relative;min-height:540px;background:var(--sky);overflow:hidden}
+.fig canvas{position:absolute;inset:0;width:100%;height:100%;display:block;cursor:grab}
+.fig canvas:active{cursor:grabbing}
+.lab{position:absolute;left:0;top:0;transform:translate(-50%,-100%);background:color-mix(in srgb,var(--bg) 90%,transparent);color:var(--ink);font-size:13px;font-weight:600;padding:3px 8px;border-radius:6px;white-space:nowrap;pointer-events:none;border:1px solid var(--line)}
+.lab.soft{font-weight:400;color:var(--mute)}
+.views{position:absolute;left:12px;bottom:12px;display:flex;gap:6px;flex-wrap:wrap}
+.views button{font:600 14px Commissioner,sans-serif;min-height:40px;padding:0 14px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+.views button:hover{border-color:var(--sea)}
+.hint{position:absolute;right:12px;bottom:12px;font-size:13px;color:var(--mute);background:color-mix(in srgb,var(--bg) 80%,transparent);padding:4px 8px;border-radius:6px}
+#load{position:absolute;inset:0;display:grid;place-items:center;color:var(--mute)}
+aside{padding:20px 20px 28px;border-left:1px solid var(--line);background:var(--bg)}
+.opts{display:grid;gap:8px}
+.opt{display:grid;grid-template-columns:44px 1fr;gap:12px;align-items:center;text-align:left;width:100%;padding:12px;border-radius:10px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);font:inherit;cursor:pointer}
+.opt:hover{border-color:var(--sea)}
+.opt:focus-visible,.views button:focus-visible{outline:3px solid var(--sea);outline-offset:2px}
+.opt[aria-pressed=true]{border-color:var(--sea);background:color-mix(in srgb,var(--sea) 10%,var(--bg))}
+.opt b{display:grid;place-items:center;width:44px;height:44px;border-radius:8px;background:var(--panel);font-size:20px}
+.opt[aria-pressed=true] b{background:var(--sea);color:#fff}
+.opt span{display:block;font-weight:700}
+.opt small{color:var(--mute);font-size:14px}
+h2{font-size:18px;margin:22px 0 8px;line-height:1.2}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{padding:7px 6px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+th:first-child,td:first-child{text-align:left;white-space:normal}
+thead th{font-weight:600;color:var(--mute)}
+td.on,th.on{background:color-mix(in srgb,var(--sea) 12%,transparent);font-weight:700}
+.meter{height:10px;border-radius:5px;background:var(--panel);margin:8px 0 4px;overflow:hidden;border:1px solid var(--line)}
+.meter i{display:block;height:100%;background:var(--sea);transition:width .4s}
+.note{font-size:14px;color:var(--mute);margin:6px 0 0}
+dl{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;margin:0;font-size:14px}
+dt{color:var(--mute)}dd{margin:0;font-weight:600}
+.foot{font-size:13px;color:var(--mute);margin-top:18px}
+@media(max-width:900px){main{grid-template-columns:minmax(0,1fr)}aside{border-left:0;border-top:1px solid var(--line)}.opts{grid-template-columns:repeat(3,minmax(0,1fr))}.opt{grid-template-columns:1fr;text-align:center;justify-items:center;gap:6px;padding:10px 6px}.opt small{font-size:13px}.fig{min-height:440px}}
+@media(max-width:600px){.fig{min-height:380px}.hint{display:none}.lab{font-size:12px;padding:2px 6px}}
+@media(prefers-reduced-motion:reduce){.meter i{transition:none}}
+</style>
+</head>
+<body>
+<header>
+  <h1>Agios Markos plot model</h1>
+  <p>The three building options from the architect's site plans, placed on the hillside. Drag to turn the model, scroll or pinch to zoom.</p>
+</header>
+<main>
+  <div class="fig" id="fig">
+    <div id="load">Loading the 3D model…</div>
+    <div class="views">
+      <button type="button" id="v-aerial">Aerial</button>
+      <button type="button" id="v-low">From below</button>
+      <button type="button" id="v-plan">Plan</button>
+    </div>
+    <div class="hint">Drag to rotate · right-drag to pan</div>
+  </div>
+  <aside>
+    <div class="opts" id="opts"></div>
+    <h2 id="sumh"></h2>
+    <div class="meter"><i id="meter"></i></div>
+    <p class="note" id="sumn"></p>
+    <h2>The three options side by side</h2>
+    <div class="scroll"><table id="cmp"></table></div>
+    <h2>The plot</h2>
+    <dl>
+      <dt>Size</dt><dd>about 6 stremmata (≈ 6,000 m²)</dd>
+      <dt>Building allowed</dt><dd>371.79 m²</dd>
+      <dt>Height</dt><dd>from about 74 m at the upper road to 52 m at the lower road</dd>
+      <dt>Setback</dt><dd>15 m from the boundaries</dd>
+      <dt>Location</dt><dd>Agios Markos, north-east Corfu</dd>
+    </dl>
+    <p class="foot">An illustration drawn from the architect's three site sketches. Positions, sizes and ground levels are approximate. This is not a survey or a building design.</p>
+  </aside>
+</main>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script>
+{
+const ALLOW = 371.79, ROT = 23 * Math.PI / 180, BASE = 48;
+const OPTS = {
+  a: { key: 'A', name: 'One villa', sub: '230 m², 2 floors', n: 1, each: 230, np: 1,
+    villas: [{ x: 565, y: 505, w: 15, d: 7.7, lab: 'Villa · 230 m²', sh: 'Villa' }],
+    pools: [{ x: 668, y: 620, w: 8, d: 4 }], perg: [] },
+  b: { key: 'B', name: 'Two villas', sub: '115 m² each', n: 2, each: 115, np: 2,
+    villas: [{ x: 495, y: 565, w: 9, d: 6.4, lab: 'Villa 1 · 115 m²', sh: '1' }, { x: 672, y: 497, w: 9, d: 6.4, lab: 'Villa 2 · 115 m²', sh: '2' }],
+    pools: [{ x: 562, y: 690, w: 8, d: 4 }, { x: 728, y: 612, w: 8, d: 4 }],
+    perg: [{ x: 585, y: 528, w: 5.5, d: 3.5 }, { x: 765, y: 462, w: 5, d: 3.5 }] },
+  c: { key: 'C', name: 'Three villas', sub: '75 m² each', n: 3, each: 75, np: 3,
+    villas: [{ x: 392, y: 577, w: 6.4, d: 6, lab: 'Villa 1 · 75 m²', sh: '1' }, { x: 560, y: 525, w: 6.4, d: 6, lab: 'Villa 2 · 75 m²', sh: '2' }, { x: 722, y: 468, w: 6.4, d: 6, lab: 'Villa 3 · 75 m²', sh: '3' }],
+    pools: [{ x: 432, y: 692, w: 7, d: 3.5 }, { x: 597, y: 642, w: 7, d: 3.5 }, { x: 758, y: 580, w: 7, d: 3.5 }],
+    perg: [{ x: 474, y: 545, w: 4.5, d: 3 }, { x: 640, y: 497, w: 4.5, d: 3 }, { x: 800, y: 440, w: 4, d: 3 }] }
+};
+// survey points in sketch pixels (12 px ≈ 1 m)
+const PLOT = [[35, 165], [80, 168], [185, 150], [285, 128], [330, 125], [395, 115], [530, 85], [620, 65], [710, 55], [870, 85], [1075, 105], [1062, 1088], [845, 1080], [745, 1010], [615, 955], [500, 925], [355, 905], [255, 908], [25, 912]];
+const ZONE = [[430, 445], [700, 255], [885, 285], [878, 870], [610, 765], [430, 700]];
+const LEV = [[105, 74], [140, 73], [165, 72], [195, 71], [215, 70], [255, 69], [300, 68], [335, 67], [380, 66], [440, 65], [495, 64], [590, 63], [660, 62], [690, 61], [735, 60], [800, 59], [850, 58], [900, 57], [945, 56], [975, 55], [1000, 54], [1025, 53], [1075, 52], [1200, 50]];
+const toM = (x, y) => [(x - 550) / 12, (y - 600) / 12];
+const toPx = (X, Z) => [X * 12 + 550, Z * 12 + 600];
+function elevPx(x, y) {
+  const e = y - 0.15 * (1065 - x);
+  if (e <= LEV[0][0]) return 74 + (LEV[0][0] - e) / 30;
+  for (let i = 1; i < LEV.length; i++) if (e <= LEV[i][0]) { const [a, va] = LEV[i - 1], [b, vb] = LEV[i]; return va + (vb - va) * (e - a) / (b - a); }
+  return 50;
+}
+function inPoly(p, poly) {
+  let c = false;
+  for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+    const [xi, yi] = poly[i], [xj, yj] = poly[j];
+    if ((yi > p[1]) !== (yj > p[1]) && p[0] < (xj - xi) * (p[1] - yi) / (yj - yi) + xi) c = !c;
+  }
+  return c;
+}
+function inRect(X, Z, r, pad) {
+  const [cx, cz] = toM(r.x, r.y), dx = X - cx, dz = Z - cz, c = Math.cos(ROT), s = Math.sin(ROT);
+  const lx = dx * c - dz * s, lz = dx * s + dz * c;
+  return Math.abs(lx) <= r.w / 2 + pad && Math.abs(lz) <= r.d / 2 + pad;
+}
+let state = location.hash.match(/^#option-([abc])$/)?.[1] || 'b';
+const fig = document.getElementById('fig');
+const optsEl = document.getElementById('opts');
+optsEl.innerHTML = Object.entries(OPTS).map(([k, o]) => `<button type="button" class="opt" id="opt-${k}" data-k="${k}" aria-pressed="false"><b>${o.key}</b><div><span>${o.name}</span><small>${o.sub}</small></div></button>`).join('');
+const rows = [['Villas', o => o.n], ['Floor area each', o => o.each + ' m²'], ['Total floor area', o => o.n * o.each + ' m²'], ['Pools', o => o.np], ['Share of allowance', o => Math.round(o.n * o.each / ALLOW * 100) + '%'], ['Left unused', o => Math.round(ALLOW - o.n * o.each) + ' m²']];
+function renderPanel() {
+  for (const b of optsEl.querySelectorAll('.opt')) b.setAttribute('aria-pressed', b.dataset.k === state);
+  const o = OPTS[state], tot = o.n * o.each;
+  document.getElementById('sumh').textContent = `Option ${o.key}: ${tot} m² of the 371.79 m² allowed`;
+  document.getElementById('meter').style.width = (tot / ALLOW * 100).toFixed(1) + '%';
+  document.getElementById('sumn').textContent = `About ${Math.round(ALLOW - tot)} m² of building allowance is left unused. With the full allowance, three villas of about 124 m² each would fit.`;
+  const ks = Object.keys(OPTS);
+  document.getElementById('cmp').innerHTML = `<thead><tr><th></th>${ks.map(k => `<th class="${k === state ? 'on' : ''}">${OPTS[k].key}</th>`).join('')}</tr></thead><tbody>${rows.map(([l, f]) => `<tr><td>${l}</td>${ks.map(k => `<td class="${k === state ? 'on' : ''}">${f(OPTS[k])}</td>`).join('')}</tr>`).join('')}</tbody>`;
+}
+renderPanel();
+
+if (!window.THREE) { document.getElementById('load').textContent = 'The 3D model could not load. Check your connection and reload the page.'; }
+else {
+const T = THREE, css = getComputedStyle(document.documentElement);
+const renderer = new T.WebGLRenderer({ antialias: true, alpha: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.shadowMap.enabled = true; renderer.shadowMap.type = T.PCFSoftShadowMap;
+fig.prepend(renderer.domElement);
+document.getElementById('load').remove();
+const scene = new T.Scene();
+const camera = new T.PerspectiveCamera(38, 1, 1, 1000);
+const controls = new T.OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true; controls.maxPolarAngle = Math.PI * 0.49; controls.minDistance = 25; controls.maxDistance = 260;
+controls.target.set(0, 12, 0);
+scene.add(new T.HemisphereLight(0xf2f6ff, 0x8a7356, 0.75));
+const sun = new T.DirectionalLight(0xfff3e0, 0.85);
+sun.position.set(-60, 90, 50); sun.castShadow = true;
+sun.shadow.mapSize.set(2048, 2048);
+Object.assign(sun.shadow.camera, { left: -70, right: 70, top: 70, bottom: -70, near: 10, far: 260 });
+scene.add(sun);
+
+// model board
+const board = new T.Mesh(new T.BoxGeometry(100, 2, 96), new T.MeshStandardMaterial({ color: 0xf4f1ec, roughness: .9 }));
+board.position.set(0, -1, -1); board.receiveShadow = true; scene.add(board);
+
+// terraced terrain, 1 m cells, 1 m layers
+const XS = [], N = { x: 92, z: 90 };
+for (let i = 0; i < N.x; i++) for (let j = 0; j < N.z; j++) {
+  const X = -46 + i + .5, Z = -47 + j + .5, p = toPx(X, Z);
+  XS.push({ X, Z, e: elevPx(p[0], p[1]), plot: inPoly(p, PLOT) });
+}
+const cell = new T.BoxGeometry(1, 1, 1);
+const terr = new T.InstancedMesh(cell, new T.MeshStandardMaterial({ roughness: .95 }), XS.length);
+terr.castShadow = true; terr.receiveShadow = true; scene.add(terr);
+const corkA = new T.Color(0xd8b585), corkB = new T.Color(0xc9a571), outA = new T.Color(0xe2dccf), outB = new T.Color(0xd6cfbf), padC = new T.Color(0xece6da);
+const m4 = new T.Matrix4();
+function levelAt(c, pads) {
+  for (const p of pads) if (inRect(c.X, c.Z, p, p.pad)) return { l: p.l, pad: true };
+  return { l: Math.floor(c.e), pad: false };
+}
+function buildTerrain(o) {
+  const pads = [...o.villas.map(v => ({ ...v, pad: 1.5 })), ...o.pools.map(v => ({ ...v, pad: 1.2 })), ...o.perg.map(v => ({ ...v, pad: .6 }))]
+    .map(p => ({ ...p, l: Math.floor(elevPx(p.x, p.y)) }));
+  XS.forEach((c, k) => {
+    const { l, pad } = levelAt(c, pads), h = l - BASE;
+    m4.makeScale(1, h, 1); m4.setPosition(c.X, h / 2, c.Z); terr.setMatrixAt(k, m4);
+    terr.setColorAt(k, pad && c.plot ? padC : c.plot ? (l % 2 ? corkA : corkB) : (l % 2 ? outA : outB));
+  });
+  terr.instanceMatrix.needsUpdate = true; terr.instanceColor.needsUpdate = true;
+  return pads;
+}
+const topAt = (X, Z) => { const p = toPx(X, Z); return Math.floor(elevPx(p[0], p[1])) - BASE; };
+
+// boundary and building-zone lines draped on the layers
+function drape(poly, mat) {
+  const pts = [];
+  for (let i = 0; i < poly.length; i++) {
+    const a = toM(...poly[i]), b = toM(...poly[(i + 1) % poly.length]), n = Math.max(1, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1])));
+    for (let t = 0; t < n; t++) { const X = a[0] + (b[0] - a[0]) * t / n, Z = a[1] + (b[1] - a[1]) * t / n; pts.push(new T.Vector3(X, topAt(X, Z) + .08, Z)); }
+  }
+  pts.push(pts[0].clone());
+  const l = new T.Line(new T.BufferGeometry().setFromPoints(pts), mat); l.computeLineDistances(); scene.add(l);
+}
+drape(PLOT, new T.LineBasicMaterial({ color: 0x7a2e12 }));
+drape(ZONE, new T.LineDashedMaterial({ color: 0x0f5c99, dashSize: 1.2, gapSize: .8 }));
+
+// lower road strip
+const road = new T.Mesh(new T.BoxGeometry(96, .3, 4), new T.MeshStandardMaterial({ color: 0x9aa0a6, roughness: 1 }));
+road.position.set(0, .15, 44); road.rotation.y = 0.12; scene.add(road);
+
+// olive trees (seeded), kept clear of every option's buildings
+let seed = 7; const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647;
+const allPads = Object.values(OPTS).flatMap(o => [...o.villas, ...o.pools, ...o.perg]);
+const trees = [];
+while (trees.length < 150) {
+  const X = -44 + rnd() * 88, Z = -44 + rnd() * 84, p = toPx(X, Z);
+  if (!inPoly(p, PLOT) || allPads.some(r => inRect(X, Z, r, 3.5)) || trees.some(t => Math.hypot(t.X - X, t.Z - Z) < 3.2)) continue;
+  trees.push({ X, Z, s: .8 + rnd() * .6 });
+}
+const crown = new T.InstancedMesh(new T.IcosahedronGeometry(1.4, 1), new T.MeshStandardMaterial({ color: 0x6f7f3c, roughness: .8, flatShading: true }), trees.length);
+const trunk = new T.InstancedMesh(new T.CylinderGeometry(.15, .22, 1.6, 6), new T.MeshStandardMaterial({ color: 0x6b5440 }), trees.length);
+crown.castShadow = true;
+trees.forEach((t, k) => {
+  const y = topAt(t.X, t.Z);
+  m4.makeScale(t.s, t.s * .8, t.s); m4.setPosition(t.X, y + 1.6 + t.s, t.Z); crown.setMatrixAt(k, m4);
+  m4.makeScale(1, 1, 1); m4.setPosition(t.X, y + .8, t.Z); trunk.setMatrixAt(k, m4);
+});
+scene.add(crown, trunk);
+
+// buildings
+const white = new T.MeshStandardMaterial({ color: 0xfbfaf7, roughness: .7 });
+const glass = new T.MeshStandardMaterial({ color: 0x2c3e50, roughness: .3 });
+const water = new T.MeshStandardMaterial({ color: 0x29b1c9, roughness: .15, metalness: .1 });
+const stone = new T.MeshStandardMaterial({ color: 0xefe9de, roughness: .9 });
+const wood = new T.MeshStandardMaterial({ color: 0xa47a4f, roughness: .9 });
+let group = null, labels = [];
+const box = (w, h, d, mat, x, y, z) => { const m = new T.Mesh(new T.BoxGeometry(w, h, d), mat); m.position.set(x, y, z); m.castShadow = m.receiveShadow = true; return m; };
+function place(r, base) { const g = new T.Group(); const [X, Z] = toM(r.x, r.y); g.position.set(X, base, Z); g.rotation.y = ROT; return g; }
+function addLabel(text, v, soft, sh) {
+  const el = document.createElement('div'); el.className = 'lab' + (soft ? ' soft' : ''); el.textContent = fig.clientWidth < 600 ? (sh ?? '') : text; if (!el.textContent) return; fig.appendChild(el);
+  labels.push({ el, v });
+}
+function build() {
+  if (group) scene.remove(group);
+  labels.forEach(l => l.el.remove()); labels = [];
+  group = new T.Group(); scene.add(group);
+  const o = OPTS[state], pads = buildTerrain(o);
+  o.villas.forEach((r, i) => {
+    const base = pads[i].l - BASE, g = place(r, base);
+    g.add(box(r.w, 3.1, r.d, white, 0, 1.55, 0));
+    g.add(box(r.w * .78, 3, r.d * .92, white, -r.w * .11, 4.6, -r.d * .04));
+    g.add(box(r.w * .78 + .3, .25, r.d * .92 + .3, stone, -r.w * .11, 6.2, -r.d * .04));
+    g.add(box(r.w * .6, 1.9, .06, glass, 0, 1.4, r.d / 2 + .02));
+    g.add(box(r.w * .45, 1.7, .06, glass, -r.w * .11, 4.5, r.d * .42 + .02));
+    g.add(box(r.w * .22, .15, r.d * .92, stone, r.w * .39, 3.15, -r.d * .04));
+    group.add(g);
+    addLabel(r.lab, new T.Vector3(toM(r.x, r.y)[0], base + 8, toM(r.x, r.y)[1]), false, r.sh);
+  });
+  o.pools.forEach((r, i) => {
+    const base = pads[o.villas.length + i].l - BASE, g = place(r, base);
+    g.add(box(r.w + 1.2, .2, r.d + 1.2, stone, 0, .1, 0));
+    g.add(box(r.w, .12, r.d, water, 0, .2, 0));
+    group.add(g);
+    if (i === 0) addLabel('Pool', new T.Vector3(toM(r.x, r.y)[0], base + 1.5, toM(r.x, r.y)[1]), true);
+  });
+  o.perg.forEach((r, i) => {
+    const base = pads[o.villas.length + o.pools.length + i].l - BASE, g = place(r, base);
+    for (const sx of [-1, 1]) for (const sz of [-1, 1]) g.add(box(.18, 2.6, .18, wood, sx * (r.w / 2 - .2), 1.3, sz * (r.d / 2 - .2)));
+    for (let k = 0; k < 7; k++) g.add(box(.12, .14, r.d, wood, -r.w / 2 + .3 + k * (r.w - .6) / 6, 2.65, 0));
+    group.add(g);
+    if (i === 0) addLabel('Pergola', new T.Vector3(toM(r.x, r.y)[0], base + 3.6, toM(r.x, r.y)[1]), true);
+  });
+  for (const g of group.children) g.scale.y = reduce ? 1 : .01;
+  grow = reduce ? 1 : 0;
+}
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+let grow = 1;
+const fixed = [];
+function addFixed() {
+  const mk = (t, x, y, dy) => { const [X, Z] = toM(x, y); const el = document.createElement('div'); el.className = 'lab soft'; el.textContent = t; fig.appendChild(el); fixed.push({ el, v: new T.Vector3(X, topAt(X, Z) + dy, Z) }); };
+  mk('Upper road · ≈ 74 m', 640, 80, 3);
+  mk('Lower road · ≈ 52 m', 520, 1040, 3);
+  mk('Building zone', 860, 760, 2);
+}
+function setState(k) {
+  state = k; renderPanel(); build();
+  try { history.replaceState(null, '', '#option-' + k); } catch (e) {}
+}
+optsEl.addEventListener('click', e => { const b = e.target.closest('.opt'); if (b) setState(b.dataset.k); });
+addEventListener('hashchange', () => { const m = location.hash.match(/^#option-([abc])$/); if (m && m[1] !== state) setState(m[1]); });
+
+// camera views
+const near = fig.clientWidth < 600 ? .72 : 1;
+const VIEWS = { aerial: [[62 * near, 62 * near, 78 * near], [0, 12, 2]], low: [[8, 14, 92 * near], [0, 12, 0]], plan: [[0, 150 * near, 0.01], [0, 0, 0]] };
+let fly = null;
+function go(v) {
+  const [p, t] = VIEWS[v];
+  if (reduce) { camera.position.set(...p); controls.target.set(...t); return; }
+  fly = { p0: camera.position.clone(), t0: controls.target.clone(), p1: new T.Vector3(...p), t1: new T.Vector3(...t), s: performance.now() };
+}
+for (const v of Object.keys(VIEWS)) document.getElementById('v-' + v).addEventListener('click', () => go(v));
+camera.position.set(...VIEWS.aerial[0]); controls.target.set(...VIEWS.aerial[1]);
+
+const ro = new ResizeObserver(() => {
+  const W = fig.clientWidth, H = fig.clientHeight;
+  renderer.setSize(W, H, false); camera.aspect = W / H;
+  camera.fov = W < 600 ? 50 : 38; camera.updateProjectionMatrix();
+});
+ro.observe(fig);
+build(); addFixed();
+
+const v = new T.Vector3();
+function project(list) {
+  const W = fig.clientWidth, H = fig.clientHeight;
+  for (const l of list) {
+    v.copy(l.v).project(camera);
+    const on = v.z < 1 && Math.abs(v.x) < 1.05 && Math.abs(v.y) < 1.05;
+    l.el.style.display = on ? '' : 'none';
+    if (on) l.el.style.transform = `translate(${(v.x + 1) / 2 * W}px,${(1 - v.y) / 2 * H}px) translate(-50%,-100%)`;
+  }
+}
+function tick(now) {
+  if (fly) {
+    const t = Math.min(1, (now - fly.s) / 900), e = t < .5 ? 2 * t * t : 1 - (-2 * t + 2) ** 2 / 2;
+    camera.position.lerpVectors(fly.p0, fly.p1, e); controls.target.lerpVectors(fly.t0, fly.t1, e);
+    if (t === 1) fly = null;
+  }
+  if (grow < 1) { grow = Math.min(1, grow + .045); const s = 1 - (1 - grow) ** 3; for (const g of group.children) g.scale.y = Math.max(.01, s); }
+  controls.update();
+  renderer.render(scene, camera);
+  project(labels); project(fixed);
+  requestAnimationFrame(tick);
+}
+requestAnimationFrame(tick);
+}
+}
+</script>
+</body>
+</html>
